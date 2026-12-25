@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E3A5F" />
+  <meta name="description" content="App PWA sencilla para llevar tu flujo de caja personal: ingresos, gastos, balance mensual y ahorro." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flujo Caja" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Flujo de Caja Personal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div>
+          <h1 class="topbar-title">Flujo de Caja</h1>
+          <p class="topbar-subtitle" id="topbarSubtitle">Resumen personal</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="installBtn" class="btn-pill hidden" type="button" title="Instalar app">
+          Instalar
+        </button>
+        <label class="year-picker" aria-label="Año">
+          <select id="yearSelect"></select>
+        </label>
+      </div>
+    </header>
+
+    <!-- Sample Data Banner -->
+    <div id="sampleBanner" class="sample-banner hidden">
+      <span>Estás viendo datos de ejemplo.</span>
+      <button id="clearSampleBtn" type="button" class="link-btn">Empezar en blanco</button>
+    </div>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- VIEW 1: RESUMEN -->
+      <section class="view active" data-view="resumen">
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-income">
+            <span class="kpi-label">Total Ingresos</span>
+            <strong class="kpi-value" id="kpiIngresos">$0</strong>
+            <span class="kpi-sub" id="kpiIngresosSub">0 registros</span>
+          </article>
+          <article class="kpi-card kpi-expense">
+            <span class="kpi-label">Total Gastos</span>
+            <strong class="kpi-value" id="kpiGastos">$0</strong>
+            <span class="kpi-sub" id="kpiGastosSub">0 registros</span>
+          </article>
+          <article class="kpi-card kpi-net">
+            <span class="kpi-label">Flujo Neto</span>
+            <strong class="kpi-value" id="kpiNeto">$0</strong>
+            <span class="kpi-sub" id="kpiEstado">Balance anual</span>
+          </article>
+          <article class="kpi-card kpi-savings">
+            <span class="kpi-label">Tasa de Ahorro</span>
+            <strong class="kpi-value" id="kpiAhorro">0.0%</strong>
+            <span class="kpi-sub">% retenido</span>
+          </article>
+        </div>
+
+        <!-- Monthly Bar Chart -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Ingresos vs. Gastos</h2>
+              <p class="card-hint" id="chartDetail">Toca un mes para ver el detalle</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-income"></i>Ing.</span>
+              <span class="legend-item"><i class="dot dot-expense"></i>Gas.</span>
+            </div>
+          </div>
+          <div id="monthlyChart" class="chart-container" role="img" aria-label="Gráfico mensual de ingresos y gastos"></div>
+        </article>
+
+        <!-- Category Breakdown -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Por Categoría</h2>
+            <div class="segmented-sm" role="tablist">
+              <button type="button" class="seg-btn active" data-cat-type="Gasto">Gastos</button>
+              <button type="button" class="seg-btn" data-cat-type="Ingreso">Ingresos</button>
+            </div>
+          </div>
+          <div id="categoryBreakdown" class="breakdown-list"></div>
+        </article>
+
+        <!-- Monthly Table -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Flujo Mensual</h2>
+            <span class="badge-muted" id="tableYearBadge">2026</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mes</th>
+                  <th class="num">Ingresos</th>
+                  <th class="num">Gastos</th>
+                  <th class="num">Neto</th>
+                  <th class="num">Acum.</th>
+                  <th class="center">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW 2: MOVIMIENTOS -->
+      <section class="view" data-view="movimientos">
+        <div class="filters-card card">
+          <input type="search" id="searchInput" class="input" placeholder="Buscar descripción o categoría..." />
+          <div class="filter-row">
+            <select id="filterMonth" class="input select-sm" aria-label="Filtrar por mes">
+              <option value="all">Todos los meses</option>
+            </select>
+            <select id="filterType" class="input select-sm" aria-label="Filtrar por tipo">
+              <option value="all">Todos</option>
+              <option value="Ingreso">Ingresos</option>
+              <option value="Gasto">Gastos</option>
+            </select>
+            <select id="filterCategory" class="input select-sm" aria-label="Filtrar por categoría">
+              <option value="all">Todas las categorías</option>
+            </select>
+          </div>
+          <div class="filter-summary" id="filterSummary"></div>
+        </div>
+
+        <div id="txList" class="tx-list"></div>
+      </section>
+
+      <!-- VIEW 3: CATEGORÍAS -->
+      <section class="view" data-view="categorias">
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Categorías de Gasto</h2>
+            <span class="badge-expense" id="gastoCatCount">0</span>
+          </div>
+          <form class="inline-add" data-add-cat="Gasto">
+            <input type="text" class="input" placeholder="Nueva categoría de gasto..." required maxlength="32" />
+            <button type="submit" class="btn btn-primary">Agregar</button>
+          </form>
+          <ul id="gastoCatList" class="cat-list"></ul>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Categorías de Ingreso</h2>
+            <span class="badge-income" id="ingresoCatCount">0</span>
+          </div>
+          <form class="inline-add" data-add-cat="Ingreso">
+            <input type="text" class="input" placeholder="Nueva categoría de ingreso..." required maxlength="32" />
+            <button type="submit" class="btn btn-primary">Agregar</button>
+          </form>
+          <ul id="ingresoCatList" class="cat-list"></ul>
+        </article>
+      </section>
+
+      <!-- VIEW 4: AJUSTES -->
+      <section class="view" data-view="ajustes">
+        <article class="card">
+          <h2 class="card-title">Formato de Moneda</h2>
+          <div class="form-grid-2 mt-12">
+            <label class="field">
+              <span>Moneda</span>
+              <select id="currencySelect" class="input">
+                <option value="$|$">Genérico ($)</option>
+                <option value="USD|$">Dólar (USD $)</option>
+                <option value="CLP|$">Peso Chileno (CLP $)</option>
+                <option value="MXN|$">Peso Mexicano (MXN $)</option>
+                <option value="ARS|$">Peso Argentino (ARS $)</option>
+                <option value="COP|$">Peso Colombiano (COP $)</option>
+                <option value="PEN|S/">Sol Peruano (S/)</option>
+                <option value="EUR|€">Euro (€)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Decimales</span>
+              <select id="decimalsSelect" class="input">
+                <option value="2">2 decimales (1,250.00)</option>
+                <option value="0">Sin decimales (1,250)</option>
+              </select>
+            </label>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-title">Exportar y Respaldo</h2>
+          <p class="card-hint mt-4">Tus datos se guardan en este dispositivo y funcionan sin internet.</p>
+          <div class="action-stack mt-12">
+            <button id="exportCsvBtn" type="button" class="btn btn-primary">
+              Exportar a Excel (.csv)
+            </button>
+            <button id="exportJsonBtn" type="button" class="btn btn-outline">
+              Descargar respaldo completo (.json)
+            </button>
+            <label class="btn btn-outline file-btn">
+              Restaurar respaldo (.json)
+              <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-title">Instalar en tu teléfono</h2>
+          <ul class="install-steps mt-8">
+            <li><strong>Android (Chrome):</strong> Toca el menú ⋮ y selecciona <em>"Instalar app"</em> o <em>"Agregar a la pantalla principal"</em>.</li>
+            <li><strong>iPhone (Safari):</strong> Toca el botón <em>Compartir</em> y luego <em>"Agregar a inicio"</em>.</li>
+          </ul>
+          <button id="installBtnSettings" type="button" class="btn btn-primary mt-12 hidden">
+            Instalar ahora en este dispositivo
+          </button>
+        </article>
+
+        <article class="card">
+          <h2 class="card-title">Gestión de Datos</h2>
+          <div class="action-stack mt-12">
+            <button id="loadDemoBtn" type="button" class="btn btn-outline">
+              Cargar datos de ejemplo
+            </button>
+            <button id="wipeDataBtn" type="button" class="btn btn-danger-outline">
+              Borrar todos los movimientos
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button id="fabAdd" class="fab" type="button" aria-label="Nuevo movimiento">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-item active" data-nav="resumen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/>
+        </svg>
+        <span>Resumen</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="movimientos">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+        </svg>
+        <span>Movimientos</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="categorias">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/>
+        </svg>
+        <span>Categorías</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="ajustes">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Transaction Modal (Bottom Sheet) -->
+  <div id="txModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h2 id="txModalTitle">Nuevo Movimiento</h2>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="txForm" class="tx-form">
+        <input type="hidden" id="txId" />
+
+        <div class="type-toggle">
+          <button type="button" class="type-btn active" data-type="Gasto">Gasto</button>
+          <button type="button" class="type-btn" data-type="Ingreso">Ingreso</button>
+        </div>
+
+        <label class="field amount-field">
+          <span>Monto</span>
+          <div class="amount-input-wrap">
+            <span id="amountSymbol" class="amount-symbol">$</span>
+            <input type="number" id="txAmount" class="amount-input" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required />
+          </div>
+        </label>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Fecha</span>
+            <input type="date" id="txDate" class="input" required />
+          </label>
+          <label class="field">
+            <span>Categoría</span>
+            <select id="txCategory" class="input" required></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Descripción</span>
+          <input type="text" id="txDesc" class="input" placeholder="Ej: Supermercado, sueldo, luz..." maxlength="80" />
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="deleteTxBtn" class="btn btn-danger-outline hidden">Eliminar</button>
+          <button type="submit" class="btn btn-primary btn-grow">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
