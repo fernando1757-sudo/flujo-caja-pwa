@@ -1,4 +1,4 @@
-const CACHE_NAME = "flujo-caja-v1";
+const CACHE_NAME = "flujo-caja-v2";
 const ASSETS = [
   "./",
   "./index.html",

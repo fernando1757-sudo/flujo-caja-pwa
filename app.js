@@ -23,53 +23,28 @@
     ]
   };
 
-  function createSampleTransactions(year) {
-    const y = String(year);
-    const items = [
-      [`${y}-01-02`, "Ingreso", "Salario", "Sueldo mensual enero", 2500],
-      [`${y}-01-05`, "Gasto", "Vivienda / Alquiler", "Alquiler departamento", 850],
-      [`${y}-01-10`, "Gasto", "Alimentación", "Compra supermercado", 320],
-      [`${y}-01-15`, "Gasto", "Servicios básicos", "Luz, agua e internet", 120],
-      [`${y}-01-20`, "Gasto", "Transporte", "Bencina / transporte público", 95],
-      [`${y}-02-02`, "Ingreso", "Salario", "Sueldo mensual febrero", 2500],
-      [`${y}-02-05`, "Gasto", "Vivienda / Alquiler", "Alquiler departamento", 850],
-      [`${y}-02-12`, "Ingreso", "Freelance / Extra", "Proyecto diseño web", 450],
-      [`${y}-02-14`, "Gasto", "Ocio y salidas", "Cena y cine", 110],
-      [`${y}-02-18`, "Gasto", "Suscripciones", "Streaming y música", 35],
-      [`${y}-03-02`, "Ingreso", "Salario", "Sueldo mensual marzo", 2500],
-      [`${y}-03-05`, "Gasto", "Vivienda / Alquiler", "Alquiler departamento", 850],
-      [`${y}-03-11`, "Gasto", "Alimentación", "Supermercado quincenal", 280],
-      [`${y}-03-19`, "Gasto", "Salud", "Consulta médica y farmacia", 90]
-    ];
-    return items.map(([date, type, category, description, amount], idx) => ({
-      id: `demo_${idx + 1}_${Date.now()}`,
-      date,
-      type,
-      category,
-      description,
-      amount
-    }));
-  }
-
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.transactions) && parsed.categories) {
+          if (parsed.isSample) {
+            parsed.transactions = [];
+            delete parsed.isSample;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
           return parsed;
         }
       }
     } catch (_) {}
-    const currentYear = new Date().getFullYear();
     return {
-      isSample: true,
       settings: { currencyCode: "$", symbol: "$", decimals: 2 },
       categories: {
         Ingreso: [...DEFAULT_CATEGORIES.Ingreso],
         Gasto: [...DEFAULT_CATEGORIES.Gasto]
       },
-      transactions: createSampleTransactions(currentYear)
+      transactions: []
     };
   }
 
@@ -133,7 +108,6 @@
 
   // DOM Elements
   const yearSelect = document.getElementById("yearSelect");
-  const sampleBanner = document.getElementById("sampleBanner");
   const txModal = document.getElementById("txModal");
   const txForm = document.getElementById("txForm");
   const txIdInput = document.getElementById("txId");
@@ -442,7 +416,6 @@
 
   function renderAll() {
     syncYearOptions();
-    sampleBanner.classList.toggle("hidden", !state.isSample);
     document.getElementById("amountSymbol").textContent = state.settings.symbol || "$";
 
     if (activeView === "resumen") renderResumen();
@@ -566,15 +539,6 @@
       renderAll();
     });
 
-    // Clear sample data
-    document.getElementById("clearSampleBtn").addEventListener("click", () => {
-      state.transactions = [];
-      state.isSample = false;
-      saveState();
-      renderAll();
-      showToast("Listo para registrar tus propios datos");
-    });
-
     // Chart tap
     document.getElementById("monthlyChart").addEventListener("click", (e) => {
       const col = e.target.closest("[data-chart-month]");
@@ -652,7 +616,6 @@
           description: descVal,
           amount
         });
-        state.isSample = false;
         showToast(`${modalType} registrado`);
       }
 
@@ -774,18 +737,9 @@
       e.target.value = "";
     });
 
-    document.getElementById("loadDemoBtn").addEventListener("click", () => {
-      state.transactions = createSampleTransactions(selectedYear);
-      state.isSample = true;
-      saveState();
-      renderAll();
-      showToast("Datos de ejemplo cargados");
-    });
-
     document.getElementById("wipeDataBtn").addEventListener("click", () => {
       if (!confirm("¿Seguro que quieres borrar todos los movimientos registrados?")) return;
       state.transactions = [];
-      state.isSample = false;
       saveState();
       renderAll();
       showToast("Movimientos eliminados");
